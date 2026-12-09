@@ -74,6 +74,15 @@ if(mode==='flash'){const front=$('direction').value==='term'?r.term:def,back=$('
 if(mode==='type'){let input=make('input');input.placeholder='Введи термін';input.setAttribute('aria-label','Термін');$('choices').append(input);let check=()=>{if(input.value.trim())finish(aliases(r.term).includes(norm(input.value)))};btn('Перевірити',check);input.onkeydown=e=>{if(e.key==='Enter')check()};return}
 const correct=mode==='term'?r.term:def;const others=shuffle(data.filter(x=>x.term!==r.term));const candidates=[...others.filter(x=>x.topic===r.topic),...others.filter(x=>x.topic!==r.topic)];const options=[{text:correct,ok:true}];const used=new Set([correct]);for(let x of candidates){if(options.length===4)break;const text=mode==='term'?x.term:shuffle(x.defs)[0];if(used.has(text)||r.defs.includes(text))continue;used.add(text);options.push({text,ok:false})}for(let o of shuffle(options)){const b=btn(o.text,()=>finish(o.ok,b));b.dataset.correct=o.ok?'yes':'no'}}$('next').onclick=()=>{idx++;render()};$('initNotice').hidden=true;
 
-if(!await checkAccess())return;protectedArea.hidden=false;msg.textContent='Прогрес синхронізовано';startWatch();}
+if(!await checkAccess())return;protectedArea.hidden=false;msg.textContent='Прогрес синхронізовано';startWatch();startActivityTimer();}
+function startActivityTimer(){
+ let last=0,busy=false,previous=false;const quiz=document.getElementById('quiz');
+ const eligible=()=>!accessStopped&&!protectedArea.hidden&&quiz&&!quiz.hidden&&document.visibilityState==='visible'&&document.hasFocus()&&Date.now()-last<120000;
+ async function tick(){if(!eligible()||busy)return;busy=true;try{const {data,error}=await db.auth.getSession();if(error||data?.session?.user?.id!==initialUser)return;await db.rpc('track_learning_time');}catch(e){/* activity failure must not stop training */}finally{busy=false}}
+ function interact(e){if(!e.isTrusted)return;last=Date.now();if(!previous&&eligible()){previous=true;void tick();}}
+ for(const name of ['pointerdown','keydown','touchstart','wheel'])document.addEventListener(name,interact,{passive:true});
+ document.addEventListener('visibilitychange',()=>{last=0;previous=false;});window.addEventListener('blur',()=>{last=0;previous=false;});
+ setInterval(()=>{if(!eligible()){previous=false;return;}previous=true;void tick();},15000);
+}
 boot().catch(e=>stopAccess(e.message));
 </script></body></html>
