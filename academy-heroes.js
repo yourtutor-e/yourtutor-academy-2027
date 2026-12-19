@@ -44,6 +44,17 @@ const css=`
 #heroJourney .hj-grid article.current{outline:2px solid #e5bf7c;outline-offset:-2px}
 #heroJourney .hj-heading{margin:0 0 9px;color:#f0d7a4;font-weight:600;font-size:13px}#heroJourney .hj-filter{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;font-size:12px}#heroJourney select{max-width:100%;width:auto;background:#292117;color:#f0d7a4;border:1px solid #7d613d;padding:8px;border-radius:7px;font:inherit}
 #heroJourney .hj-legend{font-size:11px;color:#c9b797;margin:10px 0 0}#heroJourney .hj-status{font-size:12px;color:#cfbaa0}
+#heroJourney .hj-mission-expand{width:auto;margin:0;padding:4px 8px;min-height:28px;border:1px solid #80653f;border-radius:6px;color:#edca84;background:#292117;font-size:12px;cursor:pointer}
+#heroJourney .hj-mission-details{margin-top:12px;border-top:1px solid #665133;padding-top:10px}
+#heroJourney .hj-mission-details[hidden]{display:none}
+#heroJourney .hj-mission-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 18px;margin:9px 0}
+#heroJourney .hj-mission-row{display:flex;align-items:center;gap:12px;padding:7px 10px;background:#282016;border-radius:8px;min-width:0}
+#heroJourney .hj-mission-row>div{flex:1;min-width:0}
+#heroJourney .hj-mission-row a{white-space:normal;overflow-wrap:anywhere}
+#heroJourney .hj-medals{display:flex;gap:8px;flex-wrap:wrap;font-size:12px;color:#e5c688}
+#heroJourney .hj-medals span{border:1px solid #75603d;border-radius:6px;padding:5px 8px}
+#heroJourney .hj-medals .earned{border-color:#d4ad63;background:#554024}
+@media(max-width:600px){#heroJourney .hj-mission-list{grid-template-columns:1fr}}
 @media(max-width:850px){#heroJourney .hj-top{grid-template-columns:61px minmax(0,1fr) auto;gap:10px}#heroJourney .hj-avatar{width:61px;height:61px}#heroJourney .hj-mission{grid-column:1/-1;grid-row:2}#heroJourney .hj-toggle{grid-row:1;grid-column:3}#heroJourney .hj-grid{grid-template-columns:repeat(auto-fill,minmax(125px,1fr))}}
 @media(max-width:430px){#heroJourney .hj-top{grid-template-columns:54px minmax(0,1fr)}#heroJourney .hj-avatar{width:54px;height:54px}#heroJourney .hj-toggle{grid-column:1/-1;grid-row:3;width:100%}#heroJourney .hj-name{font-size:17px}#heroJourney .hj-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 `;
@@ -51,8 +62,32 @@ function dom(tag,cls,value){const x=document.createElement(tag);if(cls)x.classNa
 function addMeter(parent,value,max,label){const meter=dom('div','hj-meter'),fill=dom('i');const percent=max?Math.min(100,Math.max(0,100*value/max)):100;fill.style.width=percent+'%';meter.setAttribute('role','progressbar');meter.setAttribute('aria-label',label);meter.setAttribute('aria-valuemin','0');meter.setAttribute('aria-valuemax','100');meter.setAttribute('aria-valuenow',String(Math.round(percent)));meter.append(fill);parent.append(meter)}
 function link(label,href,external=false){const a=dom('a','',label);a.href=href;if(external){a.target='_blank';a.rel='noopener noreferrer'}return a;}
 function createArt(src,alt){const im=dom('img');im.src=src;im.alt=alt;im.loading='lazy';im.decoding='async';return im}
-let run=0,activeId=null,isOpen=false,tab='levels',museumFilter='all',previousLevel=null;
-function reset(){run++;activeId=null;isOpen=false;tab='levels';museumFilter='all';previousLevel=null;const root=document.getElementById('heroJourney');if(root)root.replaceChildren();}
+let run=0,activeId=null,isOpen=false,missionOpen=false,tab='levels',museumFilter='all',previousLevel=null;
+function reset(){run++;activeId=null;isOpen=false;missionOpen=false;tab='levels';museumFilter='all';previousLevel=null;const root=document.getElementById('heroJourney');if(root)root.replaceChildren();}
+const MISSION_KEYS=['dates','portraits','terms','paintings','coins'];
+function missionPanel(s){
+ const medal=n(s.today_medal),counts=s.today_trainers||{},total=n(s.today_correct),xp=n(s.today_mission_xp),week=n(s.week_days);
+ const goal=medal>=2?10:5,progress=MISSION_KEYS.reduce((sum,k)=>sum+Math.min(goal,n(counts[k])),0),need=goal*5;
+ const daily=dom('div','hj-mission'),details=dom('div','hj-mission-details');details.id='heroMissionDetails';details.hidden=!missionOpen;
+ daily.append(dom('strong','hj-name','Щоденна місія'),dom('span','hj-muted',medal>=3?'🥇 Золоту місію виконано!':(medal===2?'🥈 Срібло · до золота':medal===1?'🥉 Бронза · до срібла':'До срібла · по 5 у кожному')));
+ addMeter(daily,progress,need,'Прогрес '+(medal>=2?'золотої':'срібної')+' місії');
+ const line=dom('div','hj-line'),button=dom('button','hj-mission-expand',missionOpen?'Згорнути':'Завдання ▾');button.type='button';button.setAttribute('aria-expanded',String(missionOpen));button.setAttribute('aria-controls',details.id);
+ line.append(dom('span','',progress+'/'+need+' · '+xp+' XP сьогодні'),button);daily.append(line);
+ daily.append(dom('span','hj-muted','Тиждень: '+week+'/7 днів · '+n(s.week_reward)+' XP'));
+ const medals=dom('div','hj-medals');
+ for(const [rank,label] of [[1,'🥉 10 різних · 20 XP'],[2,'🥈 по 5 · 40 XP'],[3,'🥇 по 10 · 50 XP']])medals.append(dom('span',medal>=rank?'earned':'',label+(medal>=rank?' ✓':'')));
+ details.append(medals,dom('p','hj-muted','Правильних різних відповідей сьогодні: '+total+' · Бронза '+Math.min(total,10)+'/10. Зараховується лише найвища медаль.'));
+ const list=dom('div','hj-mission-list');
+ for(const key of MISSION_KEYS){
+  const count=n(counts[key]),row=dom('div','hj-mission-row'),body=dom('div');
+  body.append(link(MISSION[key][0],MISSION[key][1]));addMeter(body,Math.min(count,goal),goal,MISSION[key][0]);
+  row.append(body,dom('span','hj-muted',Math.min(count,goal)+'/'+goal+(count>=goal?' ✓':'')));list.append(row);
+ }
+ details.append(list);
+ const w=dom('div','hj-line');w.append(dom('span','','Щотижнева місія · '+week+'/7'),dom('span','',n(s.week_reward)+' XP'));details.append(w);addMeter(details,week,7,'Срібні або золоті дні цього тижня');details.append(dom('p','hj-muted','5 срібних або золотих днів = 40 XP, 7 днів = 50 XP (не сумуються). Тиждень: понеділок–неділя за Києвом.'));
+ button.onclick=()=>{missionOpen=!missionOpen;details.hidden=!missionOpen;button.textContent=missionOpen?'Згорнути':'Завдання ▾';button.setAttribute('aria-expanded',String(missionOpen))};
+ return {daily,details};
+}
 function render(root,s){
  const level=lev(s),epoch=Math.floor((level-1)/5),xp=n(s.xp),target=s.next_xp===null?null:n(s.next_xp),base=n(s.level_xp);
  const completed=topicList(s),awards=getAwards(s),won=awards.filter(x=>x[3]).length,found=MUSEUM.filter(a=>completed.includes(a.topic)).length;
@@ -60,21 +95,30 @@ function render(root,s){
  root.replaceChildren();
  const top=dom('div','hj-top');const avatar=createArt(AVATARS[epoch],NAMES[epoch]+' — художній аватар');avatar.className='hj-avatar tier'+((level-1)%5+1);top.append(avatar);
  const info=dom('div');info.append(dom('span','hj-muted','Рівень '+level+' / 30 · '+NAMES[epoch]),dom('strong','hj-name',TITLES[level-1]));
- const xpLine=dom('div','hj-line');xpLine.append(dom('span','',xpNum(xp)+' XP'),dom('span','',target===null?'Максимальний рівень':'До нового: '+xpNum(Math.max(0,target-xp))+' XP'));info.append(xpLine);addMeter(info,target===null?1:xp-base,target===null?1:target-base,'Досвід до наступного рівня');info.append(dom('span','hj-muted','🔥 '+n(s.streak)+' дн. · 🛡 '+n(s.shield)+' · 🏆 '+won+'/'+awards.length+' · 🏛 '+found+'/'+MUSEUM.length));top.append(info);
- const daily=dom('div','hj-mission');daily.append(dom('strong','hj-name',finished?'Місію виконано!':'Щоденна місія'),dom('span','hj-muted',mission[0]+': '+need+' різних правильних відповідей'));addMeter(daily,done,need,'Щоденна місія');const dl=dom('div','hj-line');dl.append(dom('span','',Math.min(done,need)+'/'+need+' · +50 XP'),link(finished?'Ще тренування →':'Почати →',mission[1]));daily.append(dl);top.append(daily);
- const toggle=dom('button','hj-toggle',isOpen?'Згорнути':'Мій шлях ▾');toggle.type='button';toggle.setAttribute('aria-expanded',String(isOpen));toggle.setAttribute('aria-controls','heroDetails');top.append(toggle);root.append(top);
+ const xpLine=dom('div','hj-line');xpLine.append(dom('span','',xpNum(xp)+' XP'),dom('span','',target===null?'Максимальний рівень':level===29&&xp>=target&&s.mission_version===2&&!s.legend_ready?'Заверши теми й тренажери':'До нового: '+xpNum(Math.max(0,target-xp))+' XP'));info.append(xpLine);addMeter(info,target===null?1:xp-base,target===null?1:target-base,'Досвід до наступного рівня');info.append(dom('span','hj-muted','🔥 '+n(s.streak)+' дн. · 🛡 '+n(s.shield)+' · 🏆 '+won+'/'+awards.length+' · 🏛 '+found+'/'+MUSEUM.length));top.append(info);
+ let missionDetails=null;
+ if(s.mission_version===2){const panel=missionPanel(s);top.append(panel.daily);missionDetails=panel.details;}else{
+ const daily=dom('div','hj-mission');daily.append(dom('strong','hj-name',finished?'Місію виконано!':'Щоденна місія'),dom('span','hj-muted',mission[0]+': '+need+' різних правильних відповідей'));addMeter(daily,done,need,'Щоденна місія');const dl=dom('div','hj-line');dl.append(dom('span','',Math.min(done,need)+'/'+need+' · +50 XP'),link(finished?'Ще тренування →':'Почати →',mission[1]));daily.append(dl);top.append(daily);}
+ const toggle=dom('button','hj-toggle',isOpen?'Згорнути':'Мій шлях ▾');toggle.type='button';toggle.setAttribute('aria-expanded',String(isOpen));toggle.setAttribute('aria-controls','heroDetails');top.append(toggle);root.append(top);if(missionDetails)root.append(missionDetails);
  const details=dom('div','hj-details');details.id='heroDetails';details.hidden=!isOpen;root.append(details);
  toggle.onclick=()=>{isOpen=!isOpen;details.hidden=!isOpen;toggle.textContent=isOpen?'Згорнути':'Мій шлях ▾';toggle.setAttribute('aria-expanded',String(isOpen));if(isOpen)fillDetails()};
  function fillDetails(){
   details.replaceChildren();const tabs=dom('div','hj-tabs');
   for(const [k,t] of [['levels','30 рівнів'],['awards','Нагороди ('+won+')'],['museum','Музей ('+found+')'],['rules','Як отримати XP']]){const b=dom('button','',t);b.type='button';b.setAttribute('aria-pressed',String(tab===k));b.onclick=()=>{tab=k;fillDetails()};tabs.append(b)}details.append(tabs);
   if(tab==='rules'){
-   const rules=['+2 XP за перше правильне опрацювання матеріалу, +2 XP за різну правильну відповідь за день (до 20 на день).','+10 XP за день із 5 різними завданнями або завершеним тестом від 5 завдань.','+50 XP за щоденну місію; +20 XP за 10 правильних перших спроб поспіль серед різних матеріалів (раз на день).','+100 XP за перший результат 90% або вище за тему; +300 XP за повне опрацювання кожного тренажера.','+150 XP за кожні 7 активних днів у серії. Щит автоматично захищає один пропущений день; зберігається максимум один.','Музей відкривається за найкращий результат від 80% у відповідній темі. Відкриті рівні та нагороди не зникають через пропуски.','Час і місії оновлюються за Києвом. Старе опрацювання збережене, детальні місії та серії правильних відповідей відстежуються після запуску.'];
+   const rules=s.mission_version===2?[
+   '+2 XP за перше правильне опрацювання кожного матеріалу; +300 XP за повне опрацювання тренажера.',
+   'Бронза: 10 різних правильних відповідей — 20 XP. Срібло: по 5 у кожному з п’яти тренажерів — 40 XP. Золото: по 10 — 50 XP. Зараховується тільки найвища медаль дня; повтори того самого завдання цього дня не додають прогресу.',
+   'Щотижнева місія: 5 срібних або золотих днів — 40 XP, 7 днів — 50 XP замість 40. Місії оновлюються за Києвом; тиждень починається в понеділок.',
+   '+100 XP за перший результат від 80% за кожну тему. Музей відкривається за найкращий результат від 80%.',
+   'Легенда академії: 11 310 XP, усі 5 тренажерів і всі 32 теми на 80% або вище. Поточний прогрес: '+n(s.completed_trainers)+'/5 тренажерів · '+topicList(s).filter(t=>t>=1&&t<=32).length+'/32 тем.',
+   'Серії активності й щити залишаються; щит захищає один пропущений день. Пропуски не віднімають XP, рівні чи артефакти. Усі раніше зароблені XP збережені.'
+   ]:['+2 XP за перше правильне опрацювання матеріалу, +2 XP за різну правильну відповідь за день (до 20 на день).','+10 XP за день із 5 різними завданнями або завершеним тестом від 5 завдань.','+50 XP за щоденну місію; +20 XP за 10 правильних перших спроб поспіль серед різних матеріалів (раз на день).','+100 XP за перший результат 90% або вище за тему; +300 XP за повне опрацювання кожного тренажера.','+150 XP за кожні 7 активних днів у серії. Щит автоматично захищає один пропущений день; зберігається максимум один.','Музей відкривається за найкращий результат від 80% у відповідній темі. Відкриті рівні та нагороди не зникають через пропуски.','Час і місії оновлюються за Києвом. Старе опрацювання збережене, детальні місії та серії правильних відповідей відстежуються після запуску.'];
    for(const t of rules)details.append(dom('p','hj-muted',t));return;
   }
   const grid=dom('div','hj-grid');
   if(tab==='levels'){
-   for(let i=0;i<TITLES.length;i++){const open=i+1<=level,k=Math.floor(i/5),a=dom('article',(open?'unlocked':'locked')+(i+1===level?' current':''));a.append(createArt(AVATARS[k],NAMES[k]),dom('small','',EPOCHS[k]),dom('b','',(i+1)+'. '+TITLES[i]),dom('span','',open?(i+1===level?'Твій рівень':'Відкрито'):'🔒 '+xpNum(10*i*(i+10))+' XP'));grid.append(a)}
+   for(let i=0;i<TITLES.length;i++){const open=i+1<=level,k=Math.floor(i/5),a=dom('article',(open?'unlocked':'locked')+(i+1===level?' current':''));a.append(createArt(AVATARS[k],NAMES[k]),dom('small','',EPOCHS[k]),dom('b','',(i+1)+'. '+TITLES[i]),dom('span','',open?(i+1===level?'Твій рівень':'Відкрито'):'🔒 '+xpNum(10*i*(i+10))+' XP'));if(i===29&&!open&&s.mission_version===2)a.append(dom('small','','5 тренажерів і 32 теми від 80%'));grid.append(a)}
   }else if(tab==='awards'){
    for(const [icon,title,desc,open] of awards){const a=dom('article',open?'unlocked':'locked');a.append(dom('span','hj-icon',open?icon:'🔒'),dom('b','',title),dom('span','',desc),dom('small','',open?'Отримано':'Ще не відкрито'));grid.append(a)}
   }else{
@@ -93,7 +137,7 @@ function render(root,s){
  previousLevel=level;
 }
 async function refresh(db,id){const root=document.getElementById('heroJourney');if(!root)return;if(activeId!==id){reset();activeId=id;root.textContent='Завантаження нагород…'}const seq=++run;try{const {data,error}=await db.rpc('hero_my');if(seq!==run||activeId!==id)return;if(error||!data)throw error||Error('No data');render(root,data)}catch(e){if(seq===run&&activeId===id){root.replaceChildren(dom('p','hj-status','Нагороди тимчасово недоступні. Навчальні тренажери працюють як раніше.'));}}}
-function adminStats(s){if(!s)return 'Гейміфікація недоступна';return 'Рівень '+lev(s)+' · '+TITLES[lev(s)-1]+' · '+xpNum(s.xp)+' XP · 🔥 '+n(s.streak)+' дн. · 🛡 '+n(s.shield)+' · Місій: '+n(s.mission_days)+' · Нагород: '+getAwards(s).filter(a=>a[3]).length+' · Музей: '+MUSEUM.filter(a=>topicList(s).includes(a.topic)).length+'/'+MUSEUM.length+' · Остання активність: '+(s.last_day||'—')}
+function adminStats(s){if(!s)return 'Гейміфікація недоступна';return 'Рівень '+lev(s)+' · '+TITLES[lev(s)-1]+' · '+xpNum(s.xp)+' XP · 🔥 '+n(s.streak)+' дн. · 🛡 '+n(s.shield)+' · Місій: '+n(s.mission_days)+' · Нагород: '+getAwards(s).filter(a=>a[3]).length+' · Музей: '+MUSEUM.filter(a=>topicList(s).includes(a.topic)).length+'/'+MUSEUM.length+' · Остання активність: '+(s.last_day||'—')+(s.mission_version===2?' · Сьогодні: '+n(s.today_correct)+' правильних, '+(['без медалі','🥉 бронза','🥈 срібло','🥇 золото'][n(s.today_medal)]||'—')+' · Дати '+n(s.today_trainers?.dates)+'/5, портрети '+n(s.today_trainers?.portraits)+'/5, терміни '+n(s.today_trainers?.terms)+'/5, пам’ятки '+n(s.today_trainers?.paintings)+'/5, монети '+n(s.today_trainers?.coins)+'/5 · Медалі: 🥉 '+n(s.bronze_days)+' / 🥈 '+n(s.silver_days)+' / 🥇 '+n(s.gold_days)+' · Тиждень: '+n(s.week_days)+'/7 · Тижневих місій: '+n(s.weeks_completed):'')}
 function adminRanking(root,students,stats,group){root.replaceChildren();if(!stats){root.textContent='Статистика нагород недоступна.';return;}const selected=students.filter(s=>!group||s.group_name===group).filter(s=>s.active&&(!s.expires_at||Date.parse(s.expires_at)>Date.now()));const groups=[...new Set(selected.map(s=>s.group_name||'Без групи'))].sort();for(const g of groups){const groupRows=selected.filter(s=>(s.group_name||'Без групи')===g).sort((a,b)=>n(stats.get(b.id)?.xp)-n(stats.get(a.id)?.xp)||a.full_name.localeCompare(b.full_name,'uk'));const d=dom('details');d.append(dom('summary','',g+' · '+groupRows.length+' учнів'));const list=dom('ol');for(const s of groupRows){list.append(dom('li','',s.full_name+' — '+xpNum(stats.get(s.id)?.xp)+' XP · рівень '+lev(stats.get(s.id))))}d.append(list);root.append(d)}if(!groups.length)root.textContent='Немає активних учнів у вибраній групі.'}
 const st=dom('style');st.textContent=css;document.head.append(st);
 window.AcademyHeroes={refresh,reset,adminStats,adminRanking,render};
