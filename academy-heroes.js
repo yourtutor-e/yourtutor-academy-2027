@@ -69,7 +69,7 @@ function missionPanel(s){
  const medal=n(s.today_medal),counts=s.today_trainers||{},total=n(s.today_correct),xp=n(s.today_mission_xp),week=n(s.week_days);
  const goal=medal>=2?10:5,progress=MISSION_KEYS.reduce((sum,k)=>sum+Math.min(goal,n(counts[k])),0),need=goal*5;
  const daily=dom('div','hj-mission'),details=dom('div','hj-mission-details');details.id='heroMissionDetails';details.hidden=!missionOpen;
- daily.append(dom('strong','hj-name','Щоденна місія'),dom('span','hj-muted',medal>=3?'🥇 Золоту місію виконано!':(medal===2?'🥈 Срібло · до золота':medal===1?'🥉 Бронза · до срібла':'До срібла · по 5 у кожному')));
+ daily.append(dom('strong','hj-name','Щоденна місія'),dom('span','hj-muted',medal>=3?'🥇 Золоту місію виконано!':(medal===2?'🥈 Срібло · до золота':medal===1?'🥉 Бронза · до срібла':'До срібла · по 5 у кожній категорії')));
  addMeter(daily,progress,need,'Прогрес '+(medal>=2?'золотої':'срібної')+' місії');
  const line=dom('div','hj-line'),button=dom('button','hj-mission-expand',missionOpen?'Згорнути':'Завдання ▾');button.type='button';button.setAttribute('aria-expanded',String(missionOpen));button.setAttribute('aria-controls',details.id);
  line.append(dom('span','',progress+'/'+need+' · '+xp+' XP сьогодні'),button);daily.append(line);
@@ -80,7 +80,7 @@ function missionPanel(s){
  const list=dom('div','hj-mission-list');
  for(const key of MISSION_KEYS){
   const count=n(counts[key]),row=dom('div','hj-mission-row'),body=dom('div');
-  body.append(link(MISSION[key][0],MISSION[key][1]));addMeter(body,Math.min(count,goal),goal,MISSION[key][0]);
+  body.append(link(MISSION[key][0],MISSION[key][1]));if(key==='paintings'){body.append(document.createTextNode(' · '),link('Скульптури','history-sculptures.html'));}addMeter(body,Math.min(count,goal),goal,MISSION[key][0]);
   row.append(body,dom('span','hj-muted',Math.min(count,goal)+'/'+goal+(count>=goal?' ✓':'')));list.append(row);
  }
  details.append(list);
@@ -108,17 +108,18 @@ function render(root,s){
   if(tab==='rules'){
    const rules=s.mission_version===2?[
    '+2 XP за перше правильне опрацювання кожного матеріалу; +300 XP за повне опрацювання тренажера.',
-   'Бронза: 10 різних правильних відповідей — 20 XP. Срібло: по 5 у кожному з п’яти тренажерів — 40 XP. Золото: по 10 — 50 XP. Зараховується тільки найвища медаль дня; повтори того самого завдання цього дня не додають прогресу.',
+   'Бронза: 10 різних правильних відповідей — 20 XP. Срібло: по 5 у кожній із п’яти категорій — 40 XP. Золото: по 10 — 50 XP. Зараховується тільки найвища медаль дня; повтори того самого завдання цього дня не додають прогресу.',
+   'Скульптури та мистецькі пам’ятки разом формують одну категорію місій. За кожну нову вивчену скульптуру +2 XP; чинні п’ять бонусів за завершення й умови 30-го рівня не змінено.',
    'Щотижнева місія: 5 срібних або золотих днів — 40 XP, 7 днів — 50 XP замість 40. Місії оновлюються за Києвом; тиждень починається в понеділок.',
    '+100 XP за перший результат від 80% за кожну тему. Музей відкривається за найкращий результат від 80%.',
-   'Легенда академії: 11 310 XP, усі 5 тренажерів і всі 32 теми на 80% або вище. Поточний прогрес: '+n(s.completed_trainers)+'/5 тренажерів · '+topicList(s).filter(t=>t>=1&&t<=32).length+'/32 тем.',
+   'Легенда академії: 11 310 XP, усі 5 основних тренажерів і всі 32 теми на 80% або вище. Поточний прогрес: '+n(s.completed_trainers)+'/5 тренажерів · '+topicList(s).filter(t=>t>=1&&t<=32).length+'/32 тем.',
    'Серії активності й щити залишаються; щит захищає один пропущений день. Пропуски не віднімають XP, рівні чи артефакти. Усі раніше зароблені XP збережені.'
    ]:['+2 XP за перше правильне опрацювання матеріалу, +2 XP за різну правильну відповідь за день (до 20 на день).','+10 XP за день із 5 різними завданнями або завершеним тестом від 5 завдань.','+50 XP за щоденну місію; +20 XP за 10 правильних перших спроб поспіль серед різних матеріалів (раз на день).','+100 XP за перший результат 90% або вище за тему; +300 XP за повне опрацювання кожного тренажера.','+150 XP за кожні 7 активних днів у серії. Щит автоматично захищає один пропущений день; зберігається максимум один.','Музей відкривається за найкращий результат від 80% у відповідній темі. Відкриті рівні та нагороди не зникають через пропуски.','Час і місії оновлюються за Києвом. Старе опрацювання збережене, детальні місії та серії правильних відповідей відстежуються після запуску.'];
    for(const t of rules)details.append(dom('p','hj-muted',t));return;
   }
   const grid=dom('div','hj-grid');
   if(tab==='levels'){
-   for(let i=0;i<TITLES.length;i++){const open=i+1<=level,k=Math.floor(i/5),a=dom('article',(open?'unlocked':'locked')+(i+1===level?' current':''));a.append(createArt(AVATARS[k],NAMES[k]),dom('small','',EPOCHS[k]),dom('b','',(i+1)+'. '+TITLES[i]),dom('span','',open?(i+1===level?'Твій рівень':'Відкрито'):'🔒 '+xpNum(10*i*(i+10))+' XP'));if(i===29&&!open&&s.mission_version===2)a.append(dom('small','','5 тренажерів і 32 теми від 80%'));grid.append(a)}
+   for(let i=0;i<TITLES.length;i++){const open=i+1<=level,k=Math.floor(i/5),a=dom('article',(open?'unlocked':'locked')+(i+1===level?' current':''));a.append(createArt(AVATARS[k],NAMES[k]),dom('small','',EPOCHS[k]),dom('b','',(i+1)+'. '+TITLES[i]),dom('span','',open?(i+1===level?'Твій рівень':'Відкрито'):'🔒 '+xpNum(10*i*(i+10))+' XP'));if(i===29&&!open&&s.mission_version===2)a.append(dom('small','','5 основних тренажерів і 32 теми від 80%'));grid.append(a)}
   }else if(tab==='awards'){
    for(const [icon,title,desc,open] of awards){const a=dom('article',open?'unlocked':'locked');a.append(dom('span','hj-icon',open?icon:'🔒'),dom('b','',title),dom('span','',desc),dom('small','',open?'Отримано':'Ще не відкрито'));grid.append(a)}
   }else{
