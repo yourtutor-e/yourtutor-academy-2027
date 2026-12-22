@@ -5,7 +5,7 @@ const MUSEUM=[{"topic":1,"title":"Історичне джерело","desc":"Н�
 const TITLES=['Юний літописець','Учень книжника','Книжник','Хранитель літописів','Великий літописець','Посланець князя','Княжий радник','Воєвода','Князь','Великий князь','Джура','Козак','Сотник','Полковник','Гетьман','Дослідник','Просвітник','Громадівець','Діяч відродження','Хранитель культури','Патріот','Стратег','Дипломат','Державотворець','Архітектор незалежності','Знавець історії','Експерт історії','Магістр історії','Хранитель історії України','Легенда академії'];
 const EPOCHS=['Шлях літописця','Княжий шлях','Козацький шлях','Шлях просвітника','Шлях державотворця','Шлях до легенди'];
 const NAMES=['Нестор Літописець','Ярослав Мудрий','Богдан Хмельницький','Тарас Шевченко','Михайло Грушевський','В’ячеслав Чорновіл'];
-const MISSION={dates:['Історичні дати','history-dates.html'],portraits:['Історичні портрети','history-portraits.html'],terms:['Історичні терміни','history-terms.html'],coins:['Персоналії на монетах','coins.html'],paintings:['Мистецькі пам’ятки','history-paintings.html'],all:['Змішане тренування','#dashboard']};
+const MISSION={dates:['Історичні дати','history-dates.html'],portraits:['Історичні портрети','history-portraits.html'],terms:['Історичні терміни','history-terms.html'],coins:['Персоналії на монетах','coins.html'],paintings:['Картини, ікони та графічні твори','history-paintings.html'],all:['Змішане тренування','#dashboard']};
 const SOURCE='https://drive.google.com/file/d/15kQhxFN_fZL-06_fHEOWE4E-FkRnaoAn/view';
 const PROGRAM='https://testportal.gov.ua/progist/';
 const n=v=>Math.max(0,Number(v)||0), lev=s=>Math.min(30,Math.max(1,Math.floor(n(s?.level))));
@@ -80,7 +80,7 @@ function missionPanel(s){
  const list=dom('div','hj-mission-list');
  for(const key of MISSION_KEYS){
   const count=n(counts[key]),row=dom('div','hj-mission-row'),body=dom('div');
-  body.append(link(MISSION[key][0],MISSION[key][1]));if(key==='paintings'){body.append(document.createTextNode(' · '),link('Скульптури','history-sculptures.html'));}addMeter(body,Math.min(count,goal),goal,MISSION[key][0]);
+  body.append(link(MISSION[key][0],MISSION[key][1]));if(key==='paintings'){body.append(document.createTextNode(' · '),link('Скульптури','history-sculptures.html'),document.createTextNode(' · '),link('Архітектурні споруди','history-architecture.html'));}addMeter(body,Math.min(count,goal),goal,MISSION[key][0]);
   row.append(body,dom('span','hj-muted',Math.min(count,goal)+'/'+goal+(count>=goal?' ✓':'')));list.append(row);
  }
  details.append(list);
@@ -109,7 +109,7 @@ function render(root,s){
    const rules=s.mission_version===2?[
    '+2 XP за перше правильне опрацювання кожного матеріалу; +300 XP за повне опрацювання тренажера.',
    'Бронза: 10 різних правильних відповідей — 20 XP. Срібло: по 5 у кожній із п’яти категорій — 40 XP. Золото: по 10 — 50 XP. Зараховується тільки найвища медаль дня; повтори того самого завдання цього дня не додають прогресу.',
-   'Скульптури та мистецькі пам’ятки разом формують одну категорію місій. За кожну нову вивчену скульптуру +2 XP; чинні п’ять бонусів за завершення й умови 30-го рівня не змінено.',
+   'Картини, ікони, графічні твори, скульптури та архітектурні споруди разом формують одну категорію місій. За кожну нову вивчену скульптуру або споруду +2 XP; чинні п’ять бонусів за завершення й умови 30-го рівня не змінено.',
    'Щотижнева місія: 5 срібних або золотих днів — 40 XP, 7 днів — 50 XP замість 40. Місії оновлюються за Києвом; тиждень починається в понеділок.',
    '+100 XP за перший результат від 80% за кожну тему. Музей відкривається за найкращий результат від 80%.',
    'Легенда академії: 11 310 XP, усі 5 основних тренажерів і всі 32 теми на 80% або вище. Поточний прогрес: '+n(s.completed_trainers)+'/5 тренажерів · '+topicList(s).filter(t=>t>=1&&t<=32).length+'/32 тем.',
