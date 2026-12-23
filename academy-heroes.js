@@ -5,7 +5,7 @@ const MUSEUM=[{"topic":1,"title":"Історичне джерело","desc":"Н�
 const TITLES=['Юний літописець','Учень книжника','Книжник','Хранитель літописів','Великий літописець','Посланець князя','Княжий радник','Воєвода','Князь','Великий князь','Джура','Козак','Сотник','Полковник','Гетьман','Дослідник','Просвітник','Громадівець','Діяч відродження','Хранитель культури','Патріот','Стратег','Дипломат','Державотворець','Архітектор незалежності','Знавець історії','Експерт історії','Магістр історії','Хранитель історії України','Легенда академії'];
 const EPOCHS=['Шлях літописця','Княжий шлях','Козацький шлях','Шлях просвітника','Шлях державотворця','Шлях до легенди'];
 const NAMES=['Нестор Літописець','Ярослав Мудрий','Богдан Хмельницький','Тарас Шевченко','Михайло Грушевський','В’ячеслав Чорновіл'];
-const MISSION={dates:['Історичні дати','history-dates.html'],portraits:['Історичні портрети','history-portraits.html'],terms:['Історичні терміни','history-terms.html'],coins:['Персоналії на монетах','coins.html'],paintings:['Картини, ікони та графічні твори','history-paintings.html'],sculptures:['Пам’ятники та скульптури','history-sculptures.html'],architecture:['Архітектурні споруди','history-architecture.html'],all:['Змішане тренування','history-mix.html']};
+const MISSION={dates:['Дати','history-dates.html'],portraits:['Портрети','history-portraits.html'],terms:['Терміни','history-terms.html'],coins:['Монети','coins.html'],paintings:['Картини, ікони та графічні твори','history-paintings.html'],sculptures:['Пам’ятники та скульптури','history-sculptures.html'],architecture:['Архітектурні споруди','history-architecture.html'],all:['Історичний практикум','history-mix.html']};
 const SOURCE='https://drive.google.com/file/d/15kQhxFN_fZL-06_fHEOWE4E-FkRnaoAn/view';
 const PROGRAM='https://testportal.gov.ua/progist/';
 const n=v=>Math.max(0,Number(v)||0), lev=s=>Math.min(30,Math.max(1,Math.floor(n(s?.level))));
@@ -83,7 +83,7 @@ function missionPanel(s){
   body.append(link(MISSION[key][0],MISSION[key][1]));if(key==='paintings'&&!modern){body.append(document.createTextNode(' · '),link('Скульптури','history-sculptures.html'),document.createTextNode(' · '),link('Архітектурні споруди','history-architecture.html'));}addMeter(body,Math.min(count,goal),goal,MISSION[key][0]);
   row.append(body,dom('span','hj-muted',Math.min(count,goal)+'/'+goal+(count>=goal?' ✓':'')));list.append(row);
  }
- details.append(list);if(!modern)details.append(dom('p','hj-muted','З наступної доби місія матиме 7 окремих тренажерів, по 5 завдань у кожному.'));details.append(link('Перейти до міксу тренажерів →','history-mix.html'));
+ details.append(list);if(!modern)details.append(dom('p','hj-muted','З наступної доби місія матиме 7 окремих тренажерів, по 5 завдань у кожному.'));details.append(link('Перейти до історичного практикуму →','history-mix.html'));
  const w=dom('div','hj-line');w.append(dom('span','','Щотижнева місія · '+week+'/7'),dom('span','',n(s.week_reward)+' XP'));details.append(w);addMeter(details,week,7,'Срібні або золоті дні цього тижня');details.append(dom('p','hj-muted','5 срібних або золотих днів = 40 XP, 7 днів = 50 XP (не сумуються). Тиждень: понеділок–неділя за Києвом.'));
  button.onclick=()=>{missionOpen=!missionOpen;details.hidden=!missionOpen;button.textContent=missionOpen?'Згорнути':'Завдання ▾';button.setAttribute('aria-expanded',String(missionOpen))};
  return {daily,details};
@@ -109,7 +109,7 @@ function render(root,s){
    const rules=s.mission_version===3?[
    '+2 XP за перший правильний результат для кожного з 560 матеріалів (1 120 XP). +300 XP за кожен із 7 повністю опрацьованих тренажерів (2 100 XP).',
    'Бронза: 10 різних правильних відповідей — 20 XP. Срібло: по 5 у будь-яких п’яти тренажерах — 40 XP. Золото: по 5 у всіх семи (35 завдань) — 50 XP. Зараховується лише найвища медаль дня; повтори того самого матеріалу цього дня не додають прогресу.',
-   'Мікс зараховує відповіді до відповідного основного тренажера, не подвоюючи XP.',
+   'Історичний практикум зараховує відповіді до відповідного основного тренажера, не подвоюючи XP.',
    'Щотижня: 5 срібних або золотих днів — 40 XP; 7 днів — 50 XP. Час за Києвом.',
    '+100 XP за перший результат від 80% за кожну із 32 тем (3 200 XP).',
    'Легенда академії: 11 310 XP, 7 тренажерів та 32 теми від 80%. Прогрес: '+n(s.completed_trainers)+'/7 тренажерів · '+topicList(s).filter(t=>t>=1&&t<=32).length+'/32 тем. Раніше відкриті рівні зберігаються.',
